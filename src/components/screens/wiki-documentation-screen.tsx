@@ -6,8 +6,6 @@ import {
   CircularProgress,
   Grid,
   IconButton,
-  Menu,
-  MenuItem,
   Pagination,
   type SelectChangeEvent,
   ToggleButton,
@@ -16,7 +14,7 @@ import {
   useTheme
 } from "@mui/material";
 import { useAtomValue, useSetAtom } from "jotai";
-import { type MouseEvent, type SyntheticEvent, useEffect, useId, useState } from "react";
+import { type SyntheticEvent, useEffect, useId, useState } from "react";
 import addIcon from "../../../resources/img/wiki/add.svg";
 import filterIcon from "../../../resources/img/wiki/filter.svg";
 import gridIcon from "../../../resources/img/wiki/grid.svg";
@@ -31,7 +29,12 @@ import useUserRole from "src/hooks/use-user-role";
 import strings from "src/localization/strings";
 import { wikiScreenColors } from "src/theme";
 import { DeleteItemType, OnboardingScreen } from "src/types/index";
-import { getArticlesToFilter, sortArticlesByDate } from "src/utils/wiki-utils";
+import {
+  type ArticleRequirement,
+  getArticleRequirement,
+  getArticlesToFilter,
+  sortArticlesByDate
+} from "src/utils/wiki-utils";
 import DeleteConfirmationDialog from "../contexts/delete-confirmation-dialog";
 import BackButton from "../generics/back-button";
 import CreateButton from "../generics/create-button";
@@ -39,6 +42,7 @@ import Dropdown from "../generics/dropdown";
 import ListViewButton from "../generics/list-view-button";
 import SearchBar from "../generics/search-bar";
 import Onboarding from "../onboarding/Onboarding";
+import ArticleFiltersDialog from "../wiki-documentation/article-filters-dialog";
 import ArticleCard from "../wiki-documentation/article-card";
 import ArticleListItem from "../wiki-documentation/article-list-item";
 import CreateOrEditArticleForm from "../wiki-documentation/create-article-form";
@@ -63,8 +67,8 @@ const WikiDocumentationScreen = () => {
     articles?.slice(0, itemsPerPage) ?? []
   );
   const lastUpdatedArticles = sortArticlesByDate(articles ?? []).slice(0, 2);
-  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
-  const filterId = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [requirements, setRequirements] = useState<ArticleRequirement[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const [displayOption, setDisplayOption] = useState("all");
@@ -92,10 +96,27 @@ const WikiDocumentationScreen = () => {
         }
       } else {
         getTags(articles);
-        setDisplayedArticles(articles);
       }
     }
   }, [articles, draftArticles, formOpen]);
+
+  useEffect(() => {
+    const source = getArticlesToFilter(
+      adminMode,
+      displayOption,
+      articles ?? [],
+      draftArticles ?? []
+    );
+    setDisplayedArticles(
+      source.filter(
+        (article) =>
+          article.title.toLowerCase().includes(searchInput.trim().toLowerCase()) &&
+          selectedTags.every((tag) => article.tags?.includes(tag)) &&
+          (!requirements.length || requirements.includes(getArticleRequirement(article)))
+      )
+    );
+    setPageNumber(1);
+  }, [articles, draftArticles, adminMode, displayOption, searchInput, selectedTags, requirements]);
 
   useEffect(() => {
     setDisplayedArticlesOnPage(
@@ -178,44 +199,13 @@ const WikiDocumentationScreen = () => {
     }
   };
 
-  const handleSearchInputChange = (_event: SyntheticEvent, value: string) => {
-    const newSearchInput = value;
-    setSearchInput(newSearchInput ?? "");
-
-    const articlesToFilter = getArticlesToFilter(
-      adminMode,
-      displayOption,
-      articles ?? [],
-      draftArticles ?? []
-    );
-
-    const filteredArticles = articlesToFilter.filter(
-      (article) =>
-        article.title.toLowerCase().includes(newSearchInput.toLowerCase().trim()) &&
-        selectedTags.every((tag) => article.tags?.includes(tag))
-    );
-    setDisplayedArticles(filteredArticles);
-    setPageNumber(1);
-  };
+  const handleSearchInputChange = (_event: SyntheticEvent, value: string) =>
+    setSearchInput(value ?? "");
 
   const handleSelectedTagChange = (tag: string) => {
-    const nextTags = selectedTags.includes(tag)
-      ? selectedTags.filter((value) => value !== tag)
-      : [...selectedTags, tag];
-    setSelectedTags(nextTags);
-    const articlesToFilter = getArticlesToFilter(
-      adminMode,
-      displayOption,
-      articles ?? [],
-      draftArticles ?? []
+    setSelectedTags((current) =>
+      current.includes(tag) ? current.filter((value) => value !== tag) : [...current, tag]
     );
-    const filteredArticles = articlesToFilter.filter(
-      (article) =>
-        article.title.toLowerCase().includes(searchInput.toLowerCase().trim()) &&
-        nextTags.every((value) => article.tags?.includes(value))
-    );
-    setDisplayedArticles(filteredArticles);
-    setPageNumber(1);
   };
 
   const handleDisplayOptionChange = (event: SelectChangeEvent<string>) => {
@@ -302,41 +292,21 @@ const WikiDocumentationScreen = () => {
           }}
         />
         <IconButton
-          aria-label={strings.wikiDocumentation.labelTags}
-          aria-haspopup="menu"
-          aria-controls={filterAnchor ? filterId : undefined}
-          aria-expanded={Boolean(filterAnchor)}
-          disabled={!tags.length}
-          onClick={(event: MouseEvent<HTMLButtonElement>) => setFilterAnchor(event.currentTarget)}
+          aria-label={strings.wikiDocumentation.filters}
+          aria-haspopup="dialog"
+          onClick={() => setFiltersOpen(true)}
           sx={{
             p: theme.spaces.s,
             borderRadius: theme.radius.s,
-            bgcolor: selectedTags.length
-              ? theme.palette.buttons.accent
-              : theme.palette.buttons.secondaryBg,
+            bgcolor:
+              selectedTags.length || requirements.length
+                ? theme.palette.buttons.accent
+                : theme.palette.buttons.secondaryBg,
             "&:hover": { bgcolor: theme.palette.buttons.secondaryHover }
           }}
         >
           <img src={filterIcon} alt="" />
         </IconButton>
-        <Menu
-          id={filterId}
-          anchorEl={filterAnchor}
-          open={Boolean(filterAnchor)}
-          onClose={() => setFilterAnchor(null)}
-        >
-          {tags.map((tag) => (
-            <MenuItem
-              key={tag}
-              role="menuitemcheckbox"
-              aria-checked={selectedTags.includes(tag)}
-              selected={selectedTags.includes(tag)}
-              onClick={() => handleSelectedTagChange(tag)}
-            >
-              {tag}
-            </MenuItem>
-          ))}
-        </Menu>
         <ToggleButtonGroup
           exclusive
           value={listView ? "list" : "grid"}
@@ -547,6 +517,19 @@ const WikiDocumentationScreen = () => {
           )}
           {adminMode && <BackButton styles={{ marginBottom: 2 }} />}
         </Box>
+      )}
+      {filtersOpen && (
+        <ArticleFiltersDialog
+          tags={tags}
+          selectedTags={selectedTags}
+          requirements={requirements}
+          onClose={() => setFiltersOpen(false)}
+          onApply={(nextTags, nextRequirements) => {
+            setSelectedTags(nextTags);
+            setRequirements(nextRequirements);
+            setFiltersOpen(false);
+          }}
+        />
       )}
       <DeleteConfirmationDialog
         open={deleteDialogOpen}

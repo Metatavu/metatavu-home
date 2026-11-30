@@ -12,7 +12,7 @@ import {
   useTheme
 } from "@mui/material";
 import { useAtomValue, useSetAtom } from "jotai";
-import { type ChangeEvent, type KeyboardEvent, type SyntheticEvent, useRef, useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import addIcon from "../../../resources/img/wiki/editor/add.svg";
 import coverAddIcon from "../../../resources/img/wiki/editor/cover-add.svg";
@@ -29,7 +29,7 @@ import { useLambdasApi } from "src/hooks/use-api";
 import { useSnackbar } from "src/hooks/use-snackbar";
 import strings from "src/localization/strings";
 import { OnboardingScreen } from "src/types/index";
-import TagsAutocomplete from "../generics/tags-autocomplete";
+import ArticleTagsDialog from "./article-tags-dialog";
 import Onboarding from "../onboarding/Onboarding";
 import CoverImageDialog from "./cover-image-dialog";
 import RichTextEditorLexical from "./rich-text-editor/rich-text-editor";
@@ -81,7 +81,6 @@ const CreateOrEditArticleForm = ({
   const [coverImage, setCoverImage] = useState(article ? article.coverImage : "");
   const [description, setDescription] = useState(article ? article.description : "");
   const [selectedTags, setSelectedTags] = useState<string[]>(article ? article.tags || [] : []);
-  const [tag, setTag] = useState("");
   const users = useAtomValue(usersAtom);
   const userProfile = useAtomValue(userProfileAtom);
   const loggedInUser = users.find((users: User) => users.id === userProfile?.id);
@@ -199,17 +198,6 @@ const CreateOrEditArticleForm = ({
   const handleDescriptionChange = (event: ChangeEvent<HTMLInputElement>) => {
     const newInput = event.target.value;
     setDescription(newInput);
-  };
-
-  const handleTagChange = (_event: SyntheticEvent<Element, Event>, value: string) => setTag(value);
-
-  const handleSelectedTagChange = (_event: SyntheticEvent<Element, Event>, value: string[]) =>
-    setSelectedTags(value);
-
-  const handleEnter = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "Enter") return;
-    if (tag && !selectedTags.includes(tag)) setSelectedTags([...selectedTags, tag]);
-    setTag("");
   };
 
   const isFormValid = Boolean(
@@ -337,13 +325,13 @@ const CreateOrEditArticleForm = ({
                 }}
               >
                 <Typography sx={{ ...fieldLabel, pt: theme.spaces.s }}>
-                  {labels.labelTags} *
+                  {labels.labelTags}
                 </Typography>
                 <Button
                   id="wiki-article-tags-field"
                   variant="outlined"
-                  aria-expanded={showTags}
-                  onClick={() => setShowTags(!showTags)}
+                  aria-haspopup="dialog"
+                  onClick={() => setShowTags(true)}
                   sx={addButtonStyles}
                 >
                   <img src={addIcon} alt="" />
@@ -371,31 +359,24 @@ const CreateOrEditArticleForm = ({
                       deleteIcon={<img src={removeTagIcon} alt="" />}
                       sx={{
                         maxWidth: "100%",
-                        height: 26,
+                        height: "auto",
+                        minHeight: 26,
                         borderRadius: theme.radius.m,
                         bgcolor: "#cce0e5",
                         color: theme.palette.text.accentSecondary,
                         fontSize: 14,
                         fontWeight: 500,
-                        "& .MuiChip-label": { px: theme.spaces.s },
+                        "& .MuiChip-label": {
+                          px: theme.spaces.s,
+                          maxWidth: 160,
+                          lineHeight: 1.6,
+                          py: theme.spaces.xxs
+                        },
                         "& .MuiChip-deleteIcon": { m: 0, mr: theme.spaces.s, flexShrink: 0 }
                       }}
                     />
                   ))}
                 </Box>
-              )}
-              {showTags && (
-                <TagsAutocomplete
-                  tags={tags}
-                  tag={tag}
-                  selectedTags={selectedTags}
-                  handleTagChange={handleTagChange}
-                  handleSelectedTagChange={handleSelectedTagChange}
-                  handleEnter={handleEnter}
-                  hideSelectedTags
-                  size="small"
-                  styles={{ ...fieldStyles, mt: theme.spaces.m }}
-                />
               )}
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
@@ -479,6 +460,17 @@ const CreateOrEditArticleForm = ({
         </Box>
       </Box>
 
+      {showTags && (
+        <ArticleTagsDialog
+          tags={tags}
+          selectedTags={selectedTags}
+          onClose={() => setShowTags(false)}
+          onSave={(values) => {
+            setSelectedTags(values);
+            setShowTags(false);
+          }}
+        />
+      )}
       {showCover && (
         <CoverImageDialog
           currentImage={coverImage ?? ""}

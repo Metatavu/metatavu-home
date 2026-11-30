@@ -503,6 +503,18 @@
     "atTheEndOf": "At the end of {0}"
   },
   "wikiDocumentation": {
+    "filters": "Filters",
+    "requirementLevel": "Requirement level",
+    "mandatoryRule": "Mandatory rule",
+    "bestPractice": "Best practice",
+    "general": "General",
+    "clearAll": "Clear all",
+    "applyFilters": "Apply",
+    "backToWiki": "Back to Wiki Documentation",
+    "allTags": "All tags",
+    "createNewTag": "Create new tag",
+    "newTagPlaceholder": "Write new tag here",
+    "noTagsFound": "No tags found.",
     "addCoverImage": "Add cover image",
     "dropCoverImage": "Drag and drop your image here, or",
     "browseCoverFiles": "Browse files",

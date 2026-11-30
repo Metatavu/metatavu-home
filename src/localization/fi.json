@@ -503,6 +503,18 @@
     "atTheEndOf": "{0} lopussa"
   },
   "wikiDocumentation": {
+    "filters": "Suodattimet",
+    "requirementLevel": "Vaatimustaso",
+    "mandatoryRule": "Pakollinen sääntö",
+    "bestPractice": "Hyvä käytäntö",
+    "general": "Yleinen",
+    "clearAll": "Tyhjennä kaikki",
+    "applyFilters": "Käytä",
+    "backToWiki": "Takaisin wiki-dokumentaatioon",
+    "allTags": "Kaikki tunnisteet",
+    "createNewTag": "Luo uusi tunniste",
+    "newTagPlaceholder": "Kirjoita uusi tunniste tähän",
+    "noTagsFound": "Tunnisteita ei löytynyt.",
     "addCoverImage": "Lisää kansikuva",
     "dropCoverImage": "Vedä ja pudota kuva tähän tai",
     "browseCoverFiles": "Selaa tiedostoja",

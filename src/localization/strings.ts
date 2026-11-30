@@ -631,6 +631,18 @@ export interface Localized extends LocalizedStringsMethods {
    * Translations related to Wiki Documentation service
    */
   wikiDocumentation: {
+    filters: string;
+    requirementLevel: string;
+    mandatoryRule: string;
+    bestPractice: string;
+    general: string;
+    clearAll: string;
+    applyFilters: string;
+    backToWiki: string;
+    allTags: string;
+    createNewTag: string;
+    newTagPlaceholder: string;
+    noTagsFound: string;
     addCoverImage: string;
     dropCoverImage: string;
     browseCoverFiles: string;

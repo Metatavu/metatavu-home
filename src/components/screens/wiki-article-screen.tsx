@@ -1,9 +1,25 @@
-import { Box, Card, CircularProgress, Grid, Typography, useTheme } from "@mui/material";
+import {
+  Box,
+  Button,
+  Chip,
+  Divider,
+  Card,
+  CircularProgress,
+  Grid,
+  Typography,
+  useTheme
+} from "@mui/material";
 import { useAtomValue, useSetAtom } from "jotai";
 import { DateTime } from "luxon";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { useNavigate, useParams } from "react-router";
+import backIcon from "../../../resources/img/wiki/back-to-wiki.svg";
+import coverPlaceholder from "../../../resources/img/wiki/cover-placeholder.png";
+import bestPracticeIcon from "../../../resources/img/wiki/best-practice.svg";
+import mandatoryRuleIcon from "../../../resources/img/wiki/mandatory-rule.svg";
+import { getArticleRequirement } from "src/utils/wiki-utils";
+import { getFullUserName } from "src/utils/user-name-utils";
 import { articleAtom, draftArticleAtom } from "src/atoms/article";
 import { userProfileAtom } from "src/atoms/auth";
 import { errorAtom } from "src/atoms/error";
@@ -228,6 +244,10 @@ const ArticleScreen = () => {
     }
   };
 
+  const requirement = article ? getArticleRequirement(article) : "general";
+  const author = users.find((user) => user.id === (article?.lastUpdatedBy || article?.createdBy));
+  const date = article?.lastUpdatedAt || article?.createdAt;
+
   return (
     <>
       {loading ? (
@@ -253,6 +273,23 @@ const ArticleScreen = () => {
             />
           ) : (
             <>
+              {!adminMode && (
+                <Button
+                  onClick={() => navigate("/wiki-documentation")}
+                  sx={{
+                    mb: 2,
+                    p: 0,
+                    gap: 1,
+                    color: "text.primary",
+                    textTransform: "none",
+                    fontSize: 14,
+                    fontWeight: 600
+                  }}
+                >
+                  <img src={backIcon} alt="" />
+                  {strings.wikiDocumentation.backToWiki}
+                </Button>
+              )}
               {adminMode && (
                 <Grid container spacing={1.5} sx={{ marginBottom: 3, marginTop: 0.5 }}>
                   <Grid size={6}>
@@ -269,73 +306,157 @@ const ArticleScreen = () => {
               )}
               <Card
                 sx={{
-                  padding: 3,
-                  paddingTop: 0,
+                  padding: adminMode ? 3 : 0,
+                  maxWidth: adminMode ? undefined : 1100,
+                  mx: "auto",
+                  borderRadius: adminMode ? undefined : 0,
+                  boxShadow: adminMode ? undefined : "none",
                   marginBottom: 3,
                   backgroundColor: theme.palette.background.paper,
                   color: theme.palette.text.primary
                 }}
               >
-                {/* Title */}
-                {article?.title && (
-                  <Typography variant="h4" sx={{ marginBottom: 2 }}>
-                    {article.title}
-                  </Typography>
-                )}
-
-                {/* Main Image */}
-                {article?.coverImage && (
-                  <Box
-                    component="img"
-                    src={article.coverImage}
-                    alt={article.title || strings.wikiDocumentation.imagePreview}
-                    sx={{
-                      width: "100%",
-                      maxHeight: 400,
-                      objectFit: "contain",
-                      borderRadius: 2,
-                      mb: 2
-                    }}
-                  />
-                )}
-                {/* Created / Updated Dates */}
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: "text.secondary",
-                    mb: 2
-                  }}
-                >
-                  {article?.createdAt &&
-                    `${strings.wikiDocumentation.created}: ${formatDate(DateTime.fromJSDate(article.createdAt))}`}
-                  {article?.lastUpdatedAt &&
-                    ` | ${strings.wikiDocumentation.lastUpdated}: ${formatDate(DateTime.fromJSDate(article.lastUpdatedAt))}`}
-                </Typography>
-                {/* Tags */}
-                {article?.tags && article.tags.length > 0 && (
-                  <Box sx={{ mb: 2 }}>
-                    {article.tags.map((tag: string, index: number) => (
+                {!adminMode && article ? (
+                  <>
+                    <Box sx={{ position: "relative", mb: theme.spaces.xxl }}>
                       <Box
-                        key={`tag-${index}-${tag}`}
-                        component="span"
+                        component="img"
+                        src={article.coverImage || coverPlaceholder}
+                        alt=""
                         sx={{
-                          display: "inline-block",
-                          backgroundColor: theme.palette.background.paper,
-                          color: theme.palette.text.primary,
-                          borderRadius: "20px",
-                          px: 2,
-                          py: 0.5,
-                          mr: 1,
-                          mb: 1,
-                          fontSize: "0.875rem"
+                          display: "block",
+                          width: "100%",
+                          height: { xs: 220, md: 300 },
+                          objectFit: "cover"
                         }}
-                      >
-                        {tag}
-                      </Box>
-                    ))}
-                  </Box>
-                )}
+                      />
+                      {requirement !== "general" && (
+                        <Chip
+                          icon={
+                            <img
+                              src={
+                                requirement === "mandatory" ? mandatoryRuleIcon : bestPracticeIcon
+                              }
+                              alt=""
+                            />
+                          }
+                          label={
+                            requirement === "mandatory"
+                              ? strings.wikiDocumentation.mandatoryRule
+                              : strings.wikiDocumentation.bestPractice
+                          }
+                          sx={{
+                            position: "absolute",
+                            bottom: theme.spaces.s,
+                            left: theme.spaces.s,
+                            bgcolor: "background.paper",
+                            height: 20,
+                            fontSize: 12
+                          }}
+                        />
+                      )}
+                    </Box>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: theme.spaces.m,
+                        mb: theme.spaces.xxl
+                      }}
+                    >
+                      {article.tags?.map((tag) => (
+                        <Chip
+                          key={tag}
+                          label={tag}
+                          sx={{
+                            height: 26,
+                            bgcolor: "#cce0e5",
+                            color: theme.palette.text.accentSecondary,
+                            fontSize: 14,
+                            fontWeight: 500
+                          }}
+                        />
+                      ))}
+                    </Box>
+                    <Typography component="h1" variant="h2" sx={{ mb: theme.spaces.l }}>
+                      {article.title}
+                    </Typography>
+                    <Typography sx={{ fontSize: 14, lineHeight: 1.6, mb: theme.spaces.l }}>
+                      {article.description}
+                    </Typography>
+                    <Typography sx={{ fontSize: 14, mb: theme.spaces.xxl }}>
+                      {date &&
+                        strings.formatString(
+                          strings.wikiDocumentation.createdBy,
+                          formatDate(DateTime.fromJSDate(date)),
+                          getFullUserName(author)
+                        )}
+                    </Typography>
+                    <Divider sx={{ mb: theme.spaces.xxl }} />
+                  </>
+                ) : (
+                  <>
+                    {/* Title */}
+                    {article?.title && (
+                      <Typography variant="h4" sx={{ marginBottom: 2 }}>
+                        {article.title}
+                      </Typography>
+                    )}
 
+                    {/* Main Image */}
+                    {article?.coverImage && (
+                      <Box
+                        component="img"
+                        src={article.coverImage}
+                        alt={article.title || strings.wikiDocumentation.imagePreview}
+                        sx={{
+                          width: "100%",
+                          maxHeight: 400,
+                          objectFit: "contain",
+                          borderRadius: 2,
+                          mb: 2
+                        }}
+                      />
+                    )}
+                    {/* Created / Updated Dates */}
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        mb: 2
+                      }}
+                    >
+                      {article?.createdAt &&
+                        `${strings.wikiDocumentation.created}: ${formatDate(DateTime.fromJSDate(article.createdAt))}`}
+                      {article?.lastUpdatedAt &&
+                        ` | ${strings.wikiDocumentation.lastUpdated}: ${formatDate(DateTime.fromJSDate(article.lastUpdatedAt))}`}
+                    </Typography>
+                    {/* Tags */}
+                    {article?.tags && article.tags.length > 0 && (
+                      <Box sx={{ mb: 2 }}>
+                        {article.tags.map((tag: string, index: number) => (
+                          <Box
+                            key={`tag-${index}-${tag}`}
+                            component="span"
+                            sx={{
+                              display: "inline-block",
+                              backgroundColor: theme.palette.background.paper,
+                              color: theme.palette.text.primary,
+                              borderRadius: "20px",
+                              px: 2,
+                              py: 0.5,
+                              mr: 1,
+                              mb: 1,
+                              fontSize: "0.875rem"
+                            }}
+                          >
+                            {tag}
+                          </Box>
+                        ))}
+                      </Box>
+                    )}
+                  </>
+                )}
                 {/* Markdown Content */}
                 <ReactMarkdown
                   components={{
@@ -361,11 +482,7 @@ const ArticleScreen = () => {
                   ))}
                 </Box>
               )}
-              <Grid container spacing={1.5} sx={{ marginBottom: 3 }}>
-                <Grid size={12}>
-                  <BackButton styles={{ padding: "6px" }} />
-                </Grid>
-              </Grid>
+              {adminMode && <BackButton styles={{ padding: "6px" }} />}
             </>
           )}
         </>
