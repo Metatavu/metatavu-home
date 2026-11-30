@@ -88,3 +88,12 @@ export const getLastActivityString = (article: ArticleMetadata, users: User[]) =
     user: getUserName(article.createdBy)
   };
 };
+
+export type ArticleRequirement = "mandatory" | "bestPractice" | "general";
+
+export const getArticleRequirement = (article: ArticleMetadata): ArticleRequirement => {
+  const tags = article.tags?.map((tag) => tag.trim().toLowerCase()) ?? [];
+  if (tags.includes("mandatory rule")) return "mandatory";
+  if (tags.includes("best practice")) return "bestPractice";
+  return "general";
+};
